@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Telco Churn Prediction — Production Portal</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="bg-slate-100 min-h-screen py-8 px-4 sm:px-6 lg:px-8">
+
+    <!-- Main Card Container -->
+    <div class="max-w-3xl mx-auto bg-white shadow-xl rounded-2xl overflow-hidden">
+        
+        <!-- Header with Gradient & README Redirect Button -->
+        <div class="p-6 sm:p-8 bg-gradient-to-r from-[#000e35] to-[#1E3A8A] text-white rounded-b-3xl shadow-md">
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                <div>
+                    <h1 class="text-2xl sm:text-3xl font-bold tracking-wide">Telco Churn Prediction</h1>
+                    <p class="text-slate-300 text-sm mt-1">Calibrated XGBoost Production Model • Served via AWS SageMaker</p>
+                </div>
+                <a id="readmeBtn" href="#" target="_blank" rel="noopener noreferrer"
+                    class="px-4 py-2 rounded-xl font-semibold text-xs bg-emerald-500 hover:bg-emerald-600 text-white shadow-md transition inline-flex items-center gap-2 shrink-0">
+                    <i class="fa-brands fa-github text-sm"></i>
+                    <span>README &amp; Model Registry</span>
+                    <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+                </a>
+            </div>
+        </div>
+
+        <!-- Form Section -->
+        <form id="churnForm" onsubmit="event.preventDefault(); sendPredictionRequest();" class="p-6 sm:p-8 space-y-8">
+            
+            <!-- SECTION 1: Personal Details -->
+            <div>
+                <h3 class="text-lg font-semibold text-gray-800 border-b pb-2 mb-4 flex items-center gap-2">
+                    <i class="fa-solid fa-user text-blue-900 text-sm"></i> 1. Personal Details
+                </h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-600 uppercase mb-1">Gender</label>
+                        <select id="gender" class="w-full p-2.5 border rounded-lg focus:ring-2 focus:ring-blue-900 outline-none text-sm bg-white">
+                            <option value="Female">Female</option>
+                            <option value="Male">Male</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-600 uppercase mb-1">Senior Citizen</label>
+                        <select id="SeniorCitizen" class="w-full p-2.5 border rounded-lg focus:ring-2 focus:ring-blue-900 outline-none text-sm bg-white">
+                            <option value="0">No (0)</option>
+                            <option value="1">Yes (1)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-600 uppercase mb-1">Has Partner?</label>
+                        <select id="Partner" class="w-full p-2.5 border rounded-lg focus:ring-2 focus:ring-blue-900 outline-none text-sm bg-white">
+                            <option value="Yes">Yes</option>
+                            <option value="No">No</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-600 uppercase mb-1">Has Dependents?</label>
+                        <select id="Dependents" class="w-full p-2.5 border rounded-lg focus:ring-2 focus:ring-blue-900 outline-none text-sm bg-white">
+                            <option value="No">No</option>
+                            <option value="Yes">Yes</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECTION 2: Account & Financial Information -->
+            <div>
+                <h3 class="text-lg font-semibold text-gray-800 border-b pb-2 mb-4 flex items-center gap-2">
+                    <i class="fa-solid fa-wallet text-blue-900 text-sm"></i> 2. Account & Financials
+                </h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-600 uppercase mb-1">Tenure (Months)</label>
+                        <input type="number" id="tenure" min="0" max="72" value="1" required
+                            class="w-full p-2.5 border rounded-lg focus:ring-2 focus:ring-blue-900 outline-none text-sm"
+                            placeholder="e.g., 1 to 72">
+                        <span class="text-[10px] text-gray-500">Valid range: 0 to 72 months</span>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-600 uppercase mb-1">Contract Type</label>
+                        <select id="Contract" class="w-full p-2.5 border rounded-lg focus:ring-2 focus:ring-blue-900 outline-none text-sm bg-white">
+                            <option value="Month-to-month">Month-to-month</option>
+                            <option value="One year">One year</option>
+                            <option value="Two year">Two year</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-600 uppercase mb-1">Paperless Billing</label>
+                        <select id="PaperlessBilling" class="w-full p-2.5 border rounded-lg focus:ring-2 focus:ring-blue-900 outline-none text-sm bg-white">
+                            <option value="Yes">Yes</option>
+                            <option value="No">No</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-600 uppercase mb-1">Payment Method</label>
+                        <select id="PaymentMethod" class="w-full p-2.5 border rounded-lg focus:ring-2 focus:ring-blue-900 outline-none text-sm bg-white">
+                            <option value="Electronic check">Electronic check</option>
+                            <option value="Mailed check">Mailed check</option>
+                            <option value="Bank transfer (automatic)">Bank transfer (automatic)</option>
+                            <option value="Credit card (automatic)">Credit card (automatic)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-600 uppercase mb-1">Monthly Charges ($)</label>
+                        <input type="number" step="0.05" id="MonthlyCharges" value="29.85" required
+                            class="w-full p-2.5 border rounded-lg focus:ring-2 focus:ring-blue-900 outline-none text-sm"
+                            placeholder="e.g., 29.85">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-600 uppercase mb-1">Total Charges ($)</label>
+                        <input type="number" step="0.05" id="TotalCharges" value="29.85" required
+                            class="w-full p-2.5 border rounded-lg focus:ring-2 focus:ring-blue-900 outline-none text-sm"
+                            placeholder="e.g., 29.85">
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECTION 3: Services Subscribed -->
+            <div>
+                <h3 class="text-lg font-semibold text-gray-800 border-b pb-2 mb-4 flex items-center gap-2">
+                    <i class="fa-solid fa-network-wired text-blue-900 text-sm"></i> 3. Services Subscribed
+                </h3>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-600 uppercase mb-1">Phone Service</label>
+                        <select id="PhoneService" class="w-full p-2.5 border rounded-lg focus:ring-2 focus:ring-blue-900 outline-none text-sm bg-white">
+                            <option value="No">No</option>
+                            <option value="Yes">Yes</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-600 uppercase mb-1">Multiple Lines</label>
+                        <select id="MultipleLines" class="w-full p-2.5 border rounded-lg focus:ring-2 focus:ring-blue-900 outline-none text-sm bg-white">
+                            <option value="No phone service">No phone service</option>
+                            <option value="No">No</option>
+                            <option value="Yes">Yes</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-600 uppercase mb-1">Internet Service</label>
+                        <select id="InternetService" class="w-full p-2.5 border rounded-lg focus:ring-2 focus:ring-blue-900 outline-none text-sm bg-white">
+                            <option value="DSL">DSL</option>
+                            <option value="Fiber optic">Fiber optic</option>
+                            <option value="No">No</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-600 uppercase mb-1">Online Security</label>
+                        <select id="OnlineSecurity" class="w-full p-2.5 border rounded-lg focus:ring-2 focus:ring-blue-900 outline-none text-sm bg-white">
+                            <option value="No">No</option>
+                            <option value="Yes">Yes</option>
+                            <option value="No internet service">No internet service</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-600 uppercase mb-1">Online Backup</label>
+                        <select id="OnlineBackup" class="w-full p-2.5 border rounded-lg focus:ring-2 focus:ring-blue-900 outline-none text-sm bg-white">
+                            <option value="Yes">Yes</option>
+                            <option value="No">No</option>
+                            <option value="No internet service">No internet service</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-600 uppercase mb-1">Device Protection</label>
+                        <select id="DeviceProtection" class="w-full p-2.5 border rounded-lg focus:ring-2 focus:ring-blue-900 outline-none text-sm bg-white">
+                            <option value="No">No</option>
+                            <option value="Yes">Yes</option>
+                            <option value="No internet service">No internet service</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-600 uppercase mb-1">Tech Support</label>
+                        <select id="TechSupport" class="w-full p-2.5 border rounded-lg focus:ring-2 focus:ring-blue-900 outline-none text-sm bg-white">
+                            <option value="No">No</option>
+                            <option value="Yes">Yes</option>
+                            <option value="No internet service">No internet service</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-600 uppercase mb-1">Streaming TV</label>
+                        <select id="StreamingTV" class="w-full p-2.5 border rounded-lg focus:ring-2 focus:ring-blue-900 outline-none text-sm bg-white">
+                            <option value="No">No</option>
+                            <option value="Yes">Yes</option>
+                            <option value="No internet service">No internet service</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-600 uppercase mb-1">Streaming Movies</label>
+                        <select id="StreamingMovies" class="w-full p-2.5 border rounded-lg focus:ring-2 focus:ring-blue-900 outline-none text-sm bg-white">
+                            <option value="No">No</option>
+                            <option value="Yes">Yes</option>
+                            <option value="No internet service">No internet service</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Primary Action Button -->
+            <div class="pt-2">
+                <button type="submit" id="predictBtn"
+                    class="w-full py-3.5 bg-[#000e35] hover:bg-[#1E3A8A] disabled:opacity-60 disabled:cursor-not-allowed text-white font-semibold rounded-xl shadow-lg transition duration-200 text-sm flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-bolt"></i>
+                    <span id="predictBtnText">Predict Churn Risk</span>
+                </button>
+            </div>
+
+            <!-- Inline Error Banner -->
+            <div id="errorBox" class="hidden mt-4 p-4 rounded-xl bg-red-50 border border-red-200 text-red-800 text-sm flex items-center gap-2">
+                <i class="fa-solid fa-circle-exclamation text-red-600"></i>
+                <span id="errorText"></span>
+            </div>
+
+            <!-- Prediction Result Box -->
+            <div id="resultBox" class="hidden mt-6 p-5 rounded-2xl border transition-all">
+                <div class="flex items-center justify-between gap-2 mb-2">
+                    <p id="resultText" class="font-bold text-xl"></p>
+                    <span id="thresholdBadge" class="text-xs text-gray-500 font-mono"></span>
+                </div>
+                <div class="mt-3 flex items-center justify-between text-sm">
+                    <span class="text-gray-600 font-medium">Estimated Churn Probability:</span>
+                    <span id="probVal" class="font-bold text-lg"></span>
+                </div>
+                <!-- Probability progress bar -->
+                <div class="w-full bg-gray-200 h-2.5 rounded-full mt-2 overflow-hidden">
+                    <div id="probBar" class="h-2.5 rounded-full transition-all duration-500" style="width: 0%"></div>
+                </div>
+            </div>
+
+        </form>
+    </div>
+
+    <!-- JavaScript for Production Prediction & README Link -->
+    <script>
+        // Paste your GitHub README URL here when ready (e.g. "https://github.com/username/telco-churn#readme")
+        const GITHUB_README_URL = "https://github.com/armaan-vala/telco-churn-aws-mlops-v5#readme";
+
+        (function initReadmeLink() {
+            const btn = document.getElementById('readmeBtn');
+            if (!btn) return;
+            if (GITHUB_README_URL) {
+                btn.href = GITHUB_README_URL;
+            } else {
+                btn.removeAttribute('target');
+                btn.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    alert('Set your GitHub README URL in index.html (GITHUB_README_URL) to enable redirect.');
+                });
+            }
+        })();
+
+        function getPayload() {
+            return {
+                gender: document.getElementById('gender').value,
+                SeniorCitizen: parseInt(document.getElementById('SeniorCitizen').value),
+                Partner: document.getElementById('Partner').value,
+                Dependents: document.getElementById('Dependents').value,
+                tenure: parseInt(document.getElementById('tenure').value),
+                PhoneService: document.getElementById('PhoneService').value,
+                MultipleLines: document.getElementById('MultipleLines').value,
+                InternetService: document.getElementById('InternetService').value,
+                OnlineSecurity: document.getElementById('OnlineSecurity').value,
+                OnlineBackup: document.getElementById('OnlineBackup').value,
+                DeviceProtection: document.getElementById('DeviceProtection').value,
+                TechSupport: document.getElementById('TechSupport').value,
+                StreamingTV: document.getElementById('StreamingTV').value,
+                StreamingMovies: document.getElementById('StreamingMovies').value,
+                Contract: document.getElementById('Contract').value,
+                PaperlessBilling: document.getElementById('PaperlessBilling').value,
+                PaymentMethod: document.getElementById('PaymentMethod').value,
+                MonthlyCharges: parseFloat(document.getElementById('MonthlyCharges').value),
+                TotalCharges: parseFloat(document.getElementById('TotalCharges').value)
+            };
+        }
+
+        async function sendPredictionRequest() {
+            const payload = getPayload();
+            const resultBox = document.getElementById('resultBox');
+            const resultText = document.getElementById('resultText');
+            const probVal = document.getElementById('probVal');
+            const probBar = document.getElementById('probBar');
+            const thresholdBadge = document.getElementById('thresholdBadge');
+            const errorBox = document.getElementById('errorBox');
+            const errorText = document.getElementById('errorText');
+            const predictBtn = document.getElementById('predictBtn');
+            const predictBtnText = document.getElementById('predictBtnText');
+
+            errorBox.classList.add('hidden');
+            predictBtn.disabled = true;
+            predictBtnText.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i> Predicting...';
+
+            try {
+                const response = await fetch('/predict?version=production', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) {
+                    const errBody = await response.json().catch(() => ({}));
+                    throw new Error(errBody.detail || response.statusText || 'Request failed');
+                }
+
+                const data = await response.json();
+                resultBox.classList.remove('hidden');
+
+                const percent = (data.churn_probability * 100).toFixed(2);
+                probVal.innerText = percent + "%";
+                probBar.style.width = Math.min(100, percent) + "%";
+
+                thresholdBadge.innerText = `Decision Threshold: ${(data.threshold_used * 100).toFixed(2)}%`;
+
+                if (data.churn_prediction === 1) {
+                    resultBox.className = "mt-6 p-5 rounded-2xl text-left bg-red-50 border border-red-200 text-red-900 shadow-sm";
+                    resultText.innerHTML = "<i class='fa-solid fa-triangle-exclamation text-red-600 mr-2'></i> High Churn Risk Detected";
+                    probBar.className = "h-2.5 rounded-full bg-red-600 transition-all duration-500";
+                } else {
+                    resultBox.className = "mt-6 p-5 rounded-2xl text-left bg-emerald-50 border border-emerald-200 text-emerald-900 shadow-sm";
+                    resultText.innerHTML = "<i class='fa-solid fa-circle-check text-emerald-600 mr-2'></i> Low Churn Risk (Customer Retained)";
+                    probBar.className = "h-2.5 rounded-full bg-emerald-600 transition-all duration-500";
+                }
+
+            } catch (error) {
+                errorText.innerText = "Error connecting to backend: " + error.message;
+                errorBox.classList.remove('hidden');
+            } finally {
+                predictBtn.disabled = false;
+                predictBtnText.innerText = 'Predict Churn Risk';
+            }
+        }
+    </script>
+</body>
+</html>
